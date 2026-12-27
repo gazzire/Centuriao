@@ -115,6 +115,9 @@ footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
 <p>Os resultados das buscas e do inventário aparecem aqui, sem duplicar, com fonte e data.</p>
 <div id="listaResultado"><div class="item"><b>Nada ainda</b><small>Faça uma busca ou cadastre um aparelho no Scanner.</small></div></div>
 <button class="acao secundario" id="btnExportar">Exportar resultado</button>
+<button class="acao secundario" id="btnPlanilha">Salvar resultado em planilha</button>
+<h2 style="margin-top:26px">Tudo junto num aplicativo só</h2>
+<p>Busca em várias fontes numa tela só, com exportação e contas grátis bastando. Inventário próprio da rede autorizada. Wi-Fi, rede local e Bluetooth pelo celular, com sensor externo opcional e nada saindo do celular. Escuta passiva, só ouvindo, com resultado salvo em planilha. Scanner de portas lendo a placa do serviço e o certificado. Descoberta automática dos aparelhos da rede local, câmera mais perto primeiro, sem preencher nada.</p>
 </section>
 
 <section id="vigia">
@@ -271,6 +274,12 @@ $('btnSubdominios').onclick=async()=>{
  }catch(e){
   $('saidaBusca').innerHTML='<p class="aviso">O registro público não respondeu agora. Tente de novo em alguns minutos; nenhum crédito foi gasto.</p>';
  }
+};
+$('btnPlanilha').onclick=()=>{
+ const linhas=[['data','titulo','detalhe'],...ler('resultados',[]).map(r=>[r.data,r.titulo,r.detalhe])];
+ const csv=linhas.map(l=>l.map(c=>'"'+String(c).replaceAll('"','""')+'"').join(';')).join('\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='centuriao-resultado.csv';a.click();
 };
 mostrarAparelhos();mostrarVigia();mostrarResultados();
 </script>
