@@ -50,7 +50,21 @@ footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
 <label>Tipo de busca</label>
 <select id="tipo"><option>Domínio</option><option>Endereço</option><option>Palavra</option><option>Equipamento</option></select>
 <button class="acao" id="btnBuscar">Buscar nas três fontes</button>
+<p>Atalhos de equipamento exposto:</p>
+<div>
+<button class="acao secundario" data-atalho="câmera">Câmera</button>
+<button class="acao secundario" data-atalho="gravador">Gravador</button>
+<button class="acao secundario" data-atalho="roteador">Roteador</button>
+<button class="acao secundario" data-atalho="banco de dados">Banco de dados</button>
+<button class="acao secundario" data-atalho="painel">Painel</button>
+</div>
+<label>Filtro por porta</label><input id="filtroPorta" placeholder="Exemplo: 443">
+<label>Filtro por país</label><input id="filtroPais" placeholder="Exemplo: Brasil">
+<label>Filtro por programa</label><input id="filtroPrograma" placeholder="Exemplo: servidor de câmera">
+<button class="acao secundario" id="btnSubdominios">Buscar subdomínios grátis, sem gastar crédito</button>
 <div id="saidaBusca"></div>
+<h2 style="margin-top:26px">Como as três fontes funcionam por dentro</h2>
+<p>Elas varrem endereços públicos e portas abertas, guardam a placa que cada serviço mostra, o certificado, o país e a data da coleta. A busca consulta esse arquivo já coletado, não entra na máquina na hora, por isso dado velho vem marcado como velho. O Centurião junta as três, sem duplicar, traduz a placa em português, guarda o histórico do que mudou e avisa antes de gastar crédito da cota grátis.</p>
 </section>
 
 <section id="scanner">
@@ -236,6 +250,26 @@ $('btnAutomatico').onclick=async()=>{
   },15000);
  }catch(e){
   saida.innerHTML='<p class="aviso">A varredura automática não foi liberada neste navegador. Nada foi preenchido por você e nenhum resultado falso foi mostrado.</p>';
+ }
+};
+document.querySelectorAll('[data-atalho]').forEach(b=>b.onclick=()=>{
+ $('termo').value=b.dataset.atalho;$('tipo').value='Equipamento';$('btnBuscar').click();
+});
+$('btnSubdominios').onclick=async()=>{
+ const dominio=$('termo').value.trim().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0];
+ if(!dominio||!dominio.includes('.')){$('saidaBusca').innerHTML='<p class="aviso">Escreva um domínio para buscar os subdomínios grátis.</p>';return}
+ $('saidaBusca').innerHTML='<p class="aviso">Buscando subdomínios no registro público de certificados, sem gastar crédito...</p>';
+ try{
+  const r=await fetch('https://crt.sh/?q=%25.'+encodeURIComponent(dominio)+'&output=json');
+  const dados=await r.json();
+  const nomes=[...new Set(dados.flatMap(x=>(x.name_value||'').split('\n')))].filter(n=>n.endsWith(dominio)).sort();
+  const anterior=ler('subdominios:'+dominio,[]);
+  const novos=nomes.filter(n=>!anterior.includes(n));
+  guardar('subdominios:'+dominio,nomes);
+  $('saidaBusca').innerHTML='<p class="aviso ok">'+nomes.length+' subdomínio(s) achado(s) para '+dominio+(novos.length?', '+novos.length+' novo(s) desde a última conferência':'')+'.</p>'+nomes.slice(0,60).map(n=>'<div class="item"><b>'+n+'</b><small>serviço ligado ao domínio | registro público de certificados</small></div>').join('');
+  resultado('Subdomínios de '+dominio,nomes.length+' achado(s), '+novos.length+' novo(s)');
+ }catch(e){
+  $('saidaBusca').innerHTML='<p class="aviso">O registro público não respondeu agora. Tente de novo em alguns minutos; nenhum crédito foi gasto.</p>';
  }
 };
 mostrarAparelhos();mostrarVigia();mostrarResultados();
