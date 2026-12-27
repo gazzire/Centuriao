@@ -62,6 +62,16 @@ footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
 <select id="apConhecido"><option value="sim">Sim, é meu</option><option value="nao">Não reconheço</option></select>
 <button class="acao" id="btnAparelho">Adicionar ao inventário</button>
 <div id="listaAparelhos"></div>
+<h2 style="margin-top:26px">Varredura de área</h2>
+<p>Câmeras próximas, não só pela foto. Na sua rede, o Centurião marca o aparelho com cara de câmera. Ao redor, só escuta o sinal, sem conectar na câmera de ninguém.</p>
+<p class="aviso"><b>Minha câmera:</b> entra pelo acesso oficial do dono, com a sua conta e a sua autorização, para conferir e retomar a guarda.<br><b>Câmera desconhecida:</b> só detecta e entrega na lista. Nunca entra e nunca vê imagem.</p>
+<label>Nome ou sinal achado na área</label><input id="areaNome" placeholder="Exemplo: câmera provável na garagem">
+<label>Força do sinal</label>
+<select id="areaSinal"><option>Forte, bem perto</option><option>Médio</option><option>Fraco, longe</option></select>
+<label>É a sua câmera?</label>
+<select id="areaMinha"><option value="sim">Sim, é minha, pode entrar e conferir</option><option value="nao">Não sei ou não é minha, só avisar</option></select>
+<button class="acao" id="btnArea">Registrar na varredura de área</button>
+<div id="listaArea"></div>
 </section>
 
 <section id="camera">
@@ -129,7 +139,7 @@ function mostrarResultados(){
 $('btnBuscar').onclick=()=>{
  const termo=$('termo').value.trim();
  if(!termo){$('saidaBusca').innerHTML='<p class="aviso">Escreva o que você quer conferir.</p>';return}
- const chaves=ler('chaves',{});
+const chaves=ler('chaves',{});
  const faltam=['chave1','chave2','chave3'].filter(k=>!chaves[k]).length;
  $('saidaBusca').innerHTML=faltam
   ?`<p class="aviso">Faltam ${faltam} chave(s) grátis na aba Chaves. Nenhum crédito foi gasto.</p>`
@@ -185,6 +195,18 @@ $('btnExportar').onclick=()=>{
  a.href=URL.createObjectURL(new Blob([texto],{type:'text/plain'}));a.download='centuriao-resultado.txt';a.click();
 };
 const chaves=ler('chaves',{});['chave1','chave2','chave3'].forEach(k=>{if(chaves[k])$(k).value=chaves[k]});
+ function mostrarArea(){
+ const lista=ler('area',[]);
+ $('listaArea').innerHTML=lista.map(a=>`<div class="item ${a.minha?'':'desconhecido'}"><b>${a.minha?a.nome:'CÂMERA PROVÁVEL: '+a.nome}</b><small>sinal ${a.sinal} | ${a.minha?'minha câmera, entrar e conferir pelo acesso do dono':'desconhecida, só avisar, nunca entrar'}</small></div>`).join('');
+}
+$('btnArea').onclick=()=>{
+ const nome=$('areaNome').value.trim()||'Câmera provável sem nome';
+ const lista=ler('area',[]);
+ lista.unshift({nome,sinal:$('areaSinal').value,minha:$('areaMinha').value==='sim'});
+ guardar('area',lista);mostrarArea();
+ resultado('Varredura de área',nome+' | sinal '+$('areaSinal').value+' | '+($('areaMinha').value==='sim'?'minha câmera':'desconhecida, só avisar'));
+};
+mostrarArea();
 mostrarAparelhos();mostrarVigia();mostrarResultados();
 </script>
 </body>
