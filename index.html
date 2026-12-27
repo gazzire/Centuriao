@@ -181,7 +181,11 @@ $('btnFalha').onclick=async()=>{
 };
 function mostrarVigia(){
  const lista=ler('vigias',[]);
- $('listaVigia').innerHTML=lista.map(d=>`<div class="item"><b>${d}</b><small>no vigia, conferência diária</small></div>`).join('');
+ $('listaVigia').innerHTML=lista.map((d,i)=>`<div class="item"><b>${d}</b><small>no vigia, conferência diária</small><button class="acao secundario" data-excluir-vigia="${i}">Excluir do vigia</button></div>`).join('');
+ document.querySelectorAll('[data-excluir-vigia]').forEach(b=>b.onclick=()=>{
+  const lista=ler('vigias',[]);lista.splice(Number(b.dataset.excluirVigia),1);
+  guardar('vigias',lista);mostrarVigia();
+ });
 }
 $('btnVigia').onclick=()=>{
  const d=$('dominio').value.trim();if(!d)return;
