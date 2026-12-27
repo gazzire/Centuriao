@@ -50,12 +50,29 @@ footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
 <label>Tipo de busca</label>
 <select id="tipo"><option>Domínio</option><option>Endereço</option><option>Palavra</option><option>Equipamento</option></select>
 <button class="acao" id="btnBuscar">Buscar nas três fontes</button>
+<p>Atalhos de equipamento exposto:</p>
+<div>
+<button class="acao secundario" data-atalho="câmera">Câmera</button>
+<button class="acao secundario" data-atalho="gravador">Gravador</button>
+<button class="acao secundario" data-atalho="roteador">Roteador</button>
+<button class="acao secundario" data-atalho="banco de dados">Banco de dados</button>
+<button class="acao secundario" data-atalho="painel">Painel</button>
+</div>
+<label>Filtro por porta</label><input id="filtroPorta" placeholder="Exemplo: 443">
+<label>Filtro por país</label><input id="filtroPais" placeholder="Exemplo: Brasil">
+<label>Filtro por programa</label><input id="filtroPrograma" placeholder="Exemplo: servidor de câmera">
+<button class="acao secundario" id="btnSubdominios">Buscar subdomínios grátis, sem gastar crédito</button>
 <div id="saidaBusca"></div>
+<h2 style="margin-top:26px">Como as três fontes funcionam por dentro</h2>
+<p>Elas varrem endereços públicos e portas abertas, guardam a placa que cada serviço mostra, o certificado, o país e a data da coleta. A busca consulta esse arquivo já coletado, não entra na máquina na hora, por isso dado velho vem marcado como velho. O Centurião junta as três, sem duplicar, traduz a placa em português, guarda o histórico do que mudou e avisa antes de gastar crédito da cota grátis.</p>
 </section>
 
 <section id="scanner">
 <h2>Scanner da sua rede</h2>
-<p>Só na sua rede ou em equipamento autorizado. Cadastre os aparelhos conhecidos; o que não for reconhecido, o Centurião entrega como desconhecido.</p>
+<p>Automático, sem preencher nada: aperte o botão e o Centurião procura o aparelho mais perto, entregando primeiro o sinal mais forte. Só na sua rede ou em equipamento autorizado.</p>
+<button class="acao" id="btnAutomatico">Varrer automaticamente: câmera mais perto</button>
+<div id="saidaAutomatica"></div>
+<p>Cadastro manual é só reserva, se você quiser anotar um aparelho conhecido.</p>
 <label>Nome do aparelho</label><input id="apNome" placeholder="Exemplo: câmera da garagem">
 <label>Endereço na rede</label><input id="apEndereco" placeholder="Exemplo: 192.168.0.25">
 <label>Você reconhece este aparelho?</label>
@@ -178,7 +195,11 @@ $('btnFalha').onclick=async()=>{
 };
 function mostrarVigia(){
  const lista=ler('vigias',[]);
- $('listaVigia').innerHTML=lista.map(d=>`<div class="item"><b>${d}</b><small>no vigia, conferência diária</small></div>`).join('');
+ $('listaVigia').innerHTML=lista.map((d,i)=>`<div class="item"><b>${d}</b><small>no vigia, conferência diária</small><button class="acao secundario" data-excluir-vigia="${i}">Excluir do vigia</button></div>`).join('');
+ document.querySelectorAll('[data-excluir-vigia]').forEach(b=>b.onclick=()=>{
+  const lista=ler('vigias',[]);lista.splice(Number(b.dataset.excluirVigia),1);
+  guardar('vigias',lista);mostrarVigia();
+ });
 }
 $('btnVigia').onclick=()=>{
  const d=$('dominio').value.trim();if(!d)return;
@@ -207,6 +228,50 @@ $('btnArea').onclick=()=>{
  resultado('Varredura de área',nome+' | sinal '+$('areaSinal').value+' | '+($('areaMinha').value==='sim'?'minha câmera':'desconhecida, só avisar'));
 };
 mostrarArea();
+$('btnAutomatico').onclick=async()=>{
+ const saida=$('saidaAutomatica');
+ if(!navigator.bluetooth||!navigator.bluetooth.requestLEScan){
+  saida.innerHTML='<p class="aviso">Este navegador não deixa o site escutar os aparelhos ao redor sozinho. A varredura automática completa, Wi-Fi e Bluetooth, roda na versão instalada no celular. Aqui no site, nada foi preenchido por você e nenhum resultado falso foi mostrado.</p>';
+  return;
+ }
+ saida.innerHTML='<p class="aviso">Procurando o aparelho mais perto... permita o Bluetooth se o celular pedir.</p>';
+ const achados=new Map();
+ try{
+  const varredura=await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true});
+  const ouvinte=e=>{
+   const nome=e.device.name||'Aparelho sem nome';
+   achados.set(e.device.id,{nome,sinal:e.rssi??-999});
+   const lista=[...achados.values()].sort((a,b)=>b.sinal-a.sinal);
+   saida.innerHTML=lista.map((a,i)=>`<div class="item ${i===0?'':'desconhecido'}"><b>${i===0?'MAIS PERTO: ':''}${a.nome}</b><small>força do sinal ${a.sinal} | ${/cam|câmera|camera|ipc|dvr|nvr/i.test(a.nome)?'cara de câmera':'aparelho próximo'}</small></div>`).join('');
+  };
+  navigator.bluetooth.addEventListener('advertisementreceived',ouvinte);
+  setTimeout(()=>{varredura.stop();navigator.bluetooth.removeEventListener('advertisementreceived',ouvinte);
+   if(!achados.size)saida.innerHTML='<p class="aviso">Nenhum aparelho próximo respondeu no Bluetooth. A câmera da casa costuma aparecer pelo Wi-Fi, na versão instalada.</p>';
+  },15000);
+ }catch(e){
+  saida.innerHTML='<p class="aviso">A varredura automática não foi liberada neste navegador. Nada foi preenchido por você e nenhum resultado falso foi mostrado.</p>';
+ }
+};
+document.querySelectorAll('[data-atalho]').forEach(b=>b.onclick=()=>{
+ $('termo').value=b.dataset.atalho;$('tipo').value='Equipamento';$('btnBuscar').click();
+});
+$('btnSubdominios').onclick=async()=>{
+ const dominio=$('termo').value.trim().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0];
+ if(!dominio||!dominio.includes('.')){$('saidaBusca').innerHTML='<p class="aviso">Escreva um domínio para buscar os subdomínios grátis.</p>';return}
+ $('saidaBusca').innerHTML='<p class="aviso">Buscando subdomínios no registro público de certificados, sem gastar crédito...</p>';
+ try{
+  const r=await fetch('https://crt.sh/?q=%25.'+encodeURIComponent(dominio)+'&output=json');
+  const dados=await r.json();
+  const nomes=[...new Set(dados.flatMap(x=>(x.name_value||'').split('\n')))].filter(n=>n.endsWith(dominio)).sort();
+  const anterior=ler('subdominios:'+dominio,[]);
+  const novos=nomes.filter(n=>!anterior.includes(n));
+  guardar('subdominios:'+dominio,nomes);
+  $('saidaBusca').innerHTML='<p class="aviso ok">'+nomes.length+' subdomínio(s) achado(s) para '+dominio+(novos.length?', '+novos.length+' novo(s) desde a última conferência':'')+'.</p>'+nomes.slice(0,60).map(n=>'<div class="item"><b>'+n+'</b><small>serviço ligado ao domínio | registro público de certificados</small></div>').join('');
+  resultado('Subdomínios de '+dominio,nomes.length+' achado(s), '+novos.length+' novo(s)');
+ }catch(e){
+  $('saidaBusca').innerHTML='<p class="aviso">O registro público não respondeu agora. Tente de novo em alguns minutos; nenhum crédito foi gasto.</p>';
+ }
+};
 mostrarAparelhos();mostrarVigia();mostrarResultados();
 </script>
 </body>
