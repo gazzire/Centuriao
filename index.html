@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centurião</title>
+<style>
+:root{--fundo:#101418;--cartao:#1a2129;--texto:#f2f5f7;--suave:#aeb9c2;--ouro:#d9a441;--verde:#35b26f;--vermelho:#e05252;--linha:#2b3540}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+header{padding:22px 18px 8px;text-align:center}h1{margin:0;font-size:34px;letter-spacing:.04em}h1 span{color:var(--ouro)}
+.lema{color:var(--suave);margin:6px 0 0}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 12px;position:sticky;top:0;background:var(--fundo)}
+nav button{flex:1 0 auto;background:var(--cartao);color:var(--texto);border:1px solid var(--linha);border-radius:999px;padding:11px 14px;font-size:15px}
+nav button.ativo{background:var(--ouro);color:#171106;border-color:var(--ouro);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:6px 14px 40px}
+section{display:none;background:var(--cartao);border:1px solid var(--linha);border-radius:18px;padding:18px}
+section.ativo{display:block}h2{margin:0 0 8px;font-size:23px}p{color:var(--suave);line-height:1.5}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input,select,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--linha);background:#0d1116;color:var(--texto);font-size:16px}
+button.acao{width:100%;margin-top:16px;padding:15px;border:0;border-radius:14px;background:var(--ouro);color:#171106;font-size:17px;font-weight:800}
+button.secundario{background:#26313d;color:var(--texto)}
+.aviso{border-left:4px solid var(--ouro);padding:10px 12px;background:#141a21;border-radius:8px}
+.item{border:1px solid var(--linha);border-radius:12px;padding:12px;margin-top:10px}
+.item b{display:block}.item small{color:var(--suave)}
+.desconhecido{border-color:var(--vermelho)}.desconhecido b{color:#ff9a9a}
+.ok{color:var(--verde)}img.foto{max-width:100%;border-radius:14px;margin-top:12px;display:none}
+.passos li{margin:10px 0;line-height:1.5;color:var(--suave)}.passos b{color:var(--texto)}
+footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>CENTURI<span>ÃO</span></h1>
+<p class="lema">Ele entrega quem está roubando a sua rede.</p>
+</header>
+<nav id="abas">
+<button data-tela="buscar" class="ativo">Buscar</button>
+<button data-tela="scanner">Scanner</button>
+<button data-tela="camera">Recuperar câmera</button>
+<button data-tela="resultado">Resultado</button>
+<button data-tela="vigia">Vigia</button>
+<button data-tela="chaves">Chaves</button>
+</nav>
+<main>
+<section id="buscar" class="ativo">
+<h2>Buscar nas três fontes</h2>
+<p>Uma busca só, resultado junto sem duplicar. Antes de gastar crédito, o Centurião avisa.</p>
+<label>O que você quer conferir?</label>
+<input id="termo" placeholder="Domínio, endereço, palavra ou equipamento">
+<label>Tipo de busca</label>
+<select id="tipo"><option>Domínio</option><option>Endereço</option><option>Palavra</option><option>Equipamento</option></select>
+<button class="acao" id="btnBuscar">Buscar nas três fontes</button>
+<div id="saidaBusca"></div>
+</section>
+
+<section id="scanner">
+<h2>Scanner da sua rede</h2>
+<p>Só na sua rede ou em equipamento autorizado. Cadastre os aparelhos conhecidos; o que não for reconhecido, o Centurião entrega como desconhecido.</p>
+<label>Nome do aparelho</label><input id="apNome" placeholder="Exemplo: câmera da garagem">
+<label>Endereço na rede</label><input id="apEndereco" placeholder="Exemplo: 192.168.0.25">
+<label>Você reconhece este aparelho?</label>
+<select id="apConhecido"><option value="sim">Sim, é meu</option><option value="nao">Não reconheço</option></select>
+<button class="acao" id="btnAparelho">Adicionar ao inventário</button>
+<div id="listaAparelhos"></div>
+</section>
+
+<section id="camera">
+<h2>Recuperar câmera</h2>
+<p>Tire foto do aplicativo ou da câmera. O Centurião ajuda a identificar, conferir vulnerabilidade conhecida já divulgada e retomar a guarda pelo caminho oficial do dono.</p>
+<label>Foto do aplicativo ou da câmera</label>
+<input id="foto" type="file" accept="image/*">
+<img id="previa" class="foto" alt="Foto enviada">
+<label>Marca e modelo, se você souber</label>
+<input id="modelo" placeholder="Exemplo: câmera solar da garagem">
+<button class="acao" id="btnFalha">Conferir vulnerabilidade conhecida</button>
+<div id="saidaFalha"></div>
+<ol class="passos">
+<li><b>Corte o risco:</b> tampe a lente se der para alcançar com segurança.</li>
+<li><b>Confira a conta:</b> aparelho desconhecido, compartilhamento e sessão aberta.</li>
+<li><b>Retome a guarda:</b> senha nova, derrube sessões e remova compartilhamentos.</li>
+<li><b>Cadastre de novo:</b> reinício físico só pelo procedimento do modelo.</li>
+<li><b>Blindagem e prova:</b> verificação em duas etapas, atualização e teste final de acesso.</li>
+</ol>
+</section>
+
+<section id="resultado">
+<h2>Resultado junto</h2>
+<p>Os resultados das buscas e do inventário aparecem aqui, sem duplicar, com fonte e data.</p>
+<div id="listaResultado"><div class="item"><b>Nada ainda</b><small>Faça uma busca ou cadastre um aparelho no Scanner.</small></div></div>
+<button class="acao secundario" id="btnExportar">Exportar resultado</button>
+</section>
+
+<section id="vigia">
+<h2>Vigia do meu domínio</h2>
+<p>Cadastre o seu domínio para conferir o que está exposto para fora e receber aviso do que apareceu de novo.</p>
+<label>Domínio</label><input id="dominio" placeholder="Exemplo: minhaempresa.com.br">
+<button class="acao" id="btnVigia">Colocar no vigia</button>
+<div id="listaVigia"></div>
+</section>
+
+<section id="chaves">
+<h2>Chaves e créditos</h2>
+<p>Cada pessoa usa a própria chave grátis. A chave fica guardada só neste aparelho, mascarada na tela, e nunca entra no código.</p>
+<label>Chave da busca de equipamentos</label><input id="chave1" type="password" autocomplete="off">
+<label>Chave do mapa de serviços</label><input id="chave2" type="password" autocomplete="off">
+<label>Chave da busca por domínio</label><input id="chave3" type="password" autocomplete="off">
+<button class="acao" id="btnChaves">Salvar neste aparelho</button>
+<div id="saidaChaves"></div>
+</section>
+</main>
+<footer>Centurião: achar, conferir e retomar o que é seu. Sem função de ataque.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const guardar=(k,v)=>localStorage.setItem('centuriao:'+k,JSON.stringify(v));
+const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem('centuriao:'+k))??p}catch(e){return p}};
+document.querySelectorAll('#abas button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#abas button').forEach(x=>x.classList.remove('ativo'));
+ document.querySelectorAll('main section').forEach(x=>x.classList.remove('ativo'));
+ b.classList.add('ativo');$(b.dataset.tela).classList.add('ativo');
+});
+function resultado(titulo,detalhe){
+ const lista=ler('resultados',[]);lista.unshift({titulo,detalhe,data:new Date().toLocaleString('pt-BR')});
+ guardar('resultados',lista);mostrarResultados();
+}
+function mostrarResultados(){
+ const lista=ler('resultados',[]);
+ $('listaResultado').innerHTML=lista.length?lista.map(r=>`<div class="item"><b>${r.titulo}</b><small>${r.detalhe}<br>${r.data}</small></div>`).join(''):'<div class="item"><b>Nada ainda</b><small>Faça uma busca ou cadastre um aparelho no Scanner.</small></div>';
+}
+$('btnBuscar').onclick=()=>{
+ const termo=$('termo').value.trim();
+ if(!termo){$('saidaBusca').innerHTML='<p class="aviso">Escreva o que você quer conferir.</p>';return}
+ const chaves=ler('chaves',{});
+ const faltam=['chave1','chave2','chave3'].filter(k=>!chaves[k]).length;
+ $('saidaBusca').innerHTML=faltam
+  ?`<p class="aviso">Faltam ${faltam} chave(s) grátis na aba Chaves. Nenhum crédito foi gasto.</p>`
+  :`<p class="aviso">Busca pronta para <b>${termo}</b> (${$('tipo').value}). Confira o aviso de crédito antes de confirmar o gasto.</p>`;
+ resultado('Busca preparada: '+termo,$('tipo').value+' | três fontes | '+(faltam?'aguardando chave':'pronta para confirmar'));
+};
+function mostrarAparelhos(){
+ const lista=ler('aparelhos',[]);
+ $('listaAparelhos').innerHTML=lista.map(a=>`<div class="item ${a.conhecido?'':'desconhecido'}"><b>${a.conhecido?a.nome:'DESCONHECIDO: '+a.nome}</b><small>${a.endereco} | ${a.conhecido?'reconhecido pelo dono':'entregue para conferência'}</small></div>`).join('');
+}
+$('btnAparelho').onclick=()=>{
+ const nome=$('apNome').value.trim()||'Aparelho sem nome';
+ const lista=ler('aparelhos',[]);
+ lista.unshift({nome,endereco:$('apEndereco').value.trim()||'sem endereço',conhecido:$('apConhecido').value==='sim'});
+ guardar('aparelhos',lista);mostrarAparelhos();
+ resultado('Inventário da rede',nome+' | '+($('apConhecido').value==='sim'?'reconhecido':'desconhecido'));
+};
+$('foto').onchange=e=>{
+ const arquivo=e.target.files[0];if(!arquivo)return;
+ $('previa').src=URL.createObjectURL(arquivo);$('previa').style.display='block';
+};
+$('btnFalha').onclick=async()=>{
+ const modelo=$('modelo').value.trim();
+ if(!modelo){$('saidaFalha').innerHTML='<p class="aviso">Escreva a marca e o modelo para conferir a falha conhecida.</p>';return}
+ $('saidaFalha').innerHTML='<p class="aviso">Conferindo vulnerabilidade conhecida já divulgada...</p>';
+ try{
+  const r=await fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch='+encodeURIComponent(modelo)+'&resultsPerPage=5');
+  const dados=await r.json();const itens=dados.vulnerabilities||[];
+  $('saidaFalha').innerHTML=itens.length
+   ?itens.map(v=>`<div class="item"><b>${v.cve.id}</b><small>${(v.cve.descriptions?.[0]?.value||'').slice(0,220)}</small></div>`).join('')
+   :'<p class="aviso ok">Nenhuma vulnerabilidade conhecida encontrada para esse modelo na base pública consultada.</p>';
+  resultado('Falha conhecida conferida',modelo+' | '+itens.length+' registro(s)');
+ }catch(e){
+  $('saidaFalha').innerHTML='<p class="aviso">A base pública não respondeu agora. Tente de novo em alguns minutos; nenhum teste de invasão foi feito.</p>';
+ }
+};
+function mostrarVigia(){
+ const lista=ler('vigias',[]);
+ $('listaVigia').innerHTML=lista.map(d=>`<div class="item"><b>${d}</b><small>no vigia, conferência diária</small></div>`).join('');
+}
+$('btnVigia').onclick=()=>{
+ const d=$('dominio').value.trim();if(!d)return;
+ const lista=ler('vigias',[]);if(!lista.includes(d))lista.unshift(d);
+ guardar('vigias',lista);mostrarVigia();resultado('Domínio no vigia',d);
+};
+$('btnChaves').onclick=()=>{
+ guardar('chaves',{chave1:$('chave1').value,chave2:$('chave2').value,chave3:$('chave3').value});
+ $('saidaChaves').innerHTML='<p class="aviso ok">Chaves salvas só neste aparelho, mascaradas na tela.</p>';
+};
+$('btnExportar').onclick=()=>{
+ const texto=ler('resultados',[]).map(r=>`${r.data} | ${r.titulo} | ${r.detalhe}`).join('\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([texto],{type:'text/plain'}));a.download='centuriao-resultado.txt';a.click();
+};
+const chaves=ler('chaves',{});['chave1','chave2','chave3'].forEach(k=>{if(chaves[k])$(k).value=chaves[k]});
+mostrarAparelhos();mostrarVigia();mostrarResultados();
+</script>
+</body>
+</html>

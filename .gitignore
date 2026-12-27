@@ -1,0 +1,6 @@
+.env
+*.env
+chaves*
+segredos*
+node_modules/
+__pycache__/
