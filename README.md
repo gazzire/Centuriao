@@ -15,7 +15,6 @@ Aplicativo defensivo, em português e celular primeiro, para achar, conferir e r
 
 ## Regras do Centurião
 
-- Nenhum nome de outro aplicativo dentro do nosso. As fontes aparecem com nome genérico em português.
 - Sem função de ataque, sem quebrar senha e sem explorar vulnerabilidade.
 - Sem varredura própria da internet inteira.
 - Nada pago sem aviso antes.
