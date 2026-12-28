@@ -13,6 +13,13 @@ Aplicativo defensivo, em português e celular primeiro, para achar, conferir e r
 - **Vigia:** domínio cadastrado para conferir exposição e novidade.
 - **Chaves:** cada pessoa usa a própria chave grátis, guardada só no aparelho dela e mascarada na tela. Nenhuma chave entra no código.
 
+## Regras do Centurião
+
+- Sem função de ataque, sem quebrar senha e sem explorar vulnerabilidade.
+- Sem varredura própria da internet inteira.
+- Nada pago sem aviso antes.
+- Dado velho marcado como velho.
+
 ## Como abrir
 
 Abra o arquivo `index.html` no navegador do celular ou do computador.
