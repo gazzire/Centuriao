@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/** Fontes públicas e grátis: subdomínios, vulnerabilidade conhecida e base real do WPScan. */
+/** Fontes públicas e grátis, sem chave: subdomínios por certificado e vulnerabilidade conhecida. */
 public class Fontes {
 
     public static class Vulnerabilidade {
@@ -73,7 +73,7 @@ public class Fontes {
         HttpURLConnection c = (HttpURLConnection) new URL("https://wpscan.com/api/v3/" + tipo + "/" + slug).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(12000);
-        c.setRequestProperty("User-Agent", "Centuriao/0.3 (aplicativo defensivo pessoal)");
+        c.setRequestProperty("User-Agent", "Centuriao/0.4 (aplicativo defensivo pessoal)");
         c.setRequestProperty("Authorization", "Token token=" + chave.trim());
         int codigo = c.getResponseCode();
         if (codigo != 200) { c.disconnect(); return achadas; }
@@ -93,8 +93,26 @@ public class Fontes {
         return achadas;
     }
 
+    /** Fabricante do aparelho pelos 3 primeiros blocos do MAC (base pública macvendors.com, grátis, sem chave). */
+    public static String fabricante(String mac) {
+        if (mac == null || mac.length() < 8) return "";
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("https://api.macvendors.com/" + mac).openConnection();
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(5000);
+            c.setRequestProperty("User-Agent", "Centuriao/0.5 (aplicativo defensivo pessoal)");
+            int codigo = c.getResponseCode();
+            if (codigo != 200) { c.disconnect(); return ""; }
+            String nome = ler(c.getInputStream());
+            c.disconnect();
+            return nome.trim();
+        } catch (Exception semResposta) {
+            return "";
+        }
+    }
+
     private static String ler(InputStream in) throws Exception {
-        ByteArrayOutputStream saida = new ByteArrayOutputStream();
+        java.io.ByteArrayOutputStream saida = new java.io.ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
         while ((n = in.read(buf)) != -1) saida.write(buf, 0, n);

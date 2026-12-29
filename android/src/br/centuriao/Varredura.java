@@ -1,6 +1,7 @@
 package br.centuriao;
 
 import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.InputStreamReader;
 import java.net.ConnectException;
 import java.net.DatagramPacket;
@@ -15,7 +16,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -33,6 +36,9 @@ public class Varredura {
         public final List<Integer> portas = Collections.synchronizedList(new ArrayList<Integer>());
         public volatile boolean respondeuComoCamera;
         public volatile String servico = "";
+        public volatile String mac = "";
+        public volatile String fabricante = "";
+        public volatile boolean novoDesdeAUltimaVez = false;
 
         Aparelho(String endereco) { this.endereco = endereco; }
 
@@ -94,6 +100,11 @@ public class Varredura {
         }
         fila.shutdown();
         fila.awaitTermination(90, TimeUnit.SECONDS);
+        Map<String, String> arp = lerArp();
+        for (Aparelho a : achados.values()) {
+            String m = arp.get(a.endereco);
+            if (m != null) a.mac = m;
+        }
         List<Aparelho> lista = new ArrayList<Aparelho>(achados.values());
         Collections.sort(lista, new Comparator<Aparelho>() {
             public int compare(Aparelho a, Aparelho b) {
@@ -122,6 +133,23 @@ public class Varredura {
         } catch (Exception semPing) {
             return false;
         }
+    }
+
+    /** Lê a tabela ARP do sistema (endereço IP -> endereço MAC) dos aparelhos que já responderam na rede. */
+    private static Map<String, String> lerArp() {
+        Map<String, String> mapa = new HashMap<String, String>();
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/net/arp"))) {
+            String linha = r.readLine(); // cabeçalho
+            while ((linha = r.readLine()) != null) {
+                String[] p = linha.trim().split("\\s+");
+                if (p.length < 4) continue;
+                String ip = p[0], mac = p[3];
+                if (mac != null && !mac.equals("00:00:00:00:00:00")) mapa.put(ip, mac.toUpperCase());
+            }
+        } catch (Exception semArp) {
+            // sem acesso à tabela ARP neste aparelho; segue sem fabricante
+        }
+        return mapa;
     }
 
     private static Aparelho obter(ConcurrentHashMap<String, Aparelho> achados, String ip) {
