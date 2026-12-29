@@ -1,17 +1,22 @@
 package br.centuriao;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -30,32 +35,37 @@ import java.util.List;
 
 public class MainActivity extends Activity {
 
-    static final int FUNDO = Color.parseColor("#101418");
-    static final int CARTAO = Color.parseColor("#1a2129");
-    static final int LINHA = Color.parseColor("#2b3540");
-    static final int TEXTO = Color.parseColor("#f2f5f7");
-    static final int SUAVE = Color.parseColor("#aeb9c2");
-    static final int OURO = Color.parseColor("#d9a441");
-    static final int VERDE = Color.parseColor("#35b26f");
-    static final int VERMELHO = Color.parseColor("#e05252");
-    static final int CAMPO = Color.parseColor("#0d1116");
+    // paleta futurista: fundo quase preto, acento ciano neon
+    static final int FUNDO = Color.parseColor("#070b10");
+    static final int CARTAO = Color.parseColor("#0d151c");
+    static final int LINHA = Color.parseColor("#1c2b33");
+    static final int TEXTO = Color.parseColor("#e8f6fb");
+    static final int SUAVE = Color.parseColor("#7fa3af");
+    static final int OURO = Color.parseColor("#00e5ff");
+    static final int VERDE = Color.parseColor("#39ff9d");
+    static final int VERMELHO = Color.parseColor("#ff3b64");
+    static final int CAMPO = Color.parseColor("#040a0e");
 
     static final int REQ_FOTO = 1, REQ_EXPORTAR_TXT = 2, REQ_EXPORTAR_CSV = 3;
 
     Armazem armazem;
     FrameLayout paletaTelas;
-    View[] telas = new View[6];
-    Button[] botoesNav = new Button[6];
-    String[] rotulosTelas = {"Buscar", "Scanner", "Recuperar câmera", "Resultado", "Vigia", "Chaves"};
+    View[] telas = new View[7];
+    Button[] botoesNav = new Button[7];
+    String[] nomesTelas = {"buscar", "scanner", "area", "camera", "resultado", "vigia", "chaves"};
+    String[] rotulosTelas = {"Buscar", "Scanner", "Área", "Recuperar câmera", "Resultado", "Vigia", "Chaves"};
 
+    // referências usadas entre métodos
     EditText campoTermo;
     TextView saidaBusca;
     LinearLayout listaAparelhos, listaArea, listaResultado, listaVigia;
+    TextView situacaoArea;
     TextView situacaoScanner;
     Button botaoVarrer;
-    EditText campoApNome, campoApEndereco, campoAreaNome;
-    Spinner spinnerApConhecido, spinnerAreaSinal, spinnerAreaMinha;
+    EditText campoAreaNome;
+    Spinner spinnerAreaSinal, spinnerAreaMinha;
     ImageView previaFoto;
+    Uri fotoEscolhida;
     EditText campoModelo;
     TextView saidaFalha;
     EditText campoDominio;
@@ -79,10 +89,11 @@ public class MainActivity extends Activity {
         paletaTelas.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
         telas[0] = telaBuscar();
         telas[1] = telaScanner();
-        telas[2] = telaCamera();
-        telas[3] = telaResultado();
-        telas[4] = telaVigia();
-        telas[5] = telaChaves();
+        telas[2] = telaArea();
+        telas[3] = telaCamera();
+        telas[4] = telaResultado();
+        telas[5] = telaVigia();
+        telas[6] = telaChaves();
         for (View t : telas) paletaTelas.addView(t);
         raiz.addView(paletaTelas);
 
@@ -91,22 +102,37 @@ public class MainActivity extends Activity {
 
         atualizarResultados();
         atualizarVigias();
+        atualizarAparelhos();
+        atualizarArea();
         carregarChavesSalvas();
     }
+
+    // ---------- estrutura ----------
 
     private View cabecalho() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(dp(18), dp(22), dp(18), dp(8));
+        c.setPadding(dp(18), dp(22), dp(18), dp(12));
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView titulo = new TextView(this);
         titulo.setText("CENTURIÃO");
-        titulo.setTextColor(TEXTO);
-        titulo.setTextSize(30);
+        titulo.setTextColor(OURO);
+        titulo.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        titulo.setLetterSpacing(0.12f);
+        titulo.setTextSize(28);
         c.addView(titulo);
-        TextView lema = texto("Ele entrega quem está roubando a sua rede.", 14, SUAVE);
+        TextView lema = texto("Ele entrega quem está roubando a sua rede.", 13, SUAVE);
         lema.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(lema);
+        View linha = new View(this);
+        LinearLayout.LayoutParams lpLinha = new LinearLayout.LayoutParams(dp(60), dp(2));
+        lpLinha.topMargin = dp(10);
+        linha.setLayoutParams(lpLinha);
+        linha.setBackgroundColor(OURO);
+        LinearLayout envolveLinha = new LinearLayout(this);
+        envolveLinha.setGravity(Gravity.CENTER_HORIZONTAL);
+        envolveLinha.addView(linha);
+        c.addView(envolveLinha);
         return c;
     }
 
@@ -122,6 +148,7 @@ public class MainActivity extends Activity {
             b.setAllCaps(false);
             b.setText(rotulosTelas[i]);
             b.setTextSize(13);
+            b.setLetterSpacing(0.02f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(dp(4), 0, dp(4), 0);
             b.setLayoutParams(lp);
@@ -138,8 +165,8 @@ public class MainActivity extends Activity {
     private void mostrarTela(int indice) {
         for (int i = 0; i < telas.length; i++) {
             telas[i].setVisibility(i == indice ? View.VISIBLE : View.GONE);
-            botoesNav[i].setBackgroundColor(i == indice ? OURO : CARTAO);
-            botoesNav[i].setTextColor(i == indice ? Color.parseColor("#171106") : TEXTO);
+            botoesNav[i].setBackground(pilula(i == indice ? OURO : CARTAO, i == indice ? OURO : LINHA));
+            botoesNav[i].setTextColor(i == indice ? Color.parseColor("#02141a") : TEXTO);
         }
     }
 
@@ -148,20 +175,26 @@ public class MainActivity extends Activity {
     private View telaBuscar() {
         LinearLayout c = cartao();
         c.addView(h2("Buscar subdomínios de um domínio"));
-        c.addView(texto("Grátis, sem chave, pelo registro público de certificados.", 14, SUAVE));
+        c.addView(texto("Grátis, sem chave. Mostra o que apareceu de novo desde a última vez.", 14, SUAVE));
+
         c.addView(rotulo("Domínio"));
         campoTermo = campo("Exemplo: minhaempresa.com.br");
         c.addView(campoTermo);
+
         Button botaoSub = botaoPrincipal("Buscar subdomínios");
         botaoSub.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { buscarSubdominios(); } });
         c.addView(botaoSub);
+
         saidaBusca = texto("", 14, TEXTO);
         c.addView(saidaBusca);
+
         c.addView(aviso("A busca por equipamento exposto nas três fontes pagas (Shodan/Censys/ZoomEye) ainda não "
                 + "está ligada de verdade — depende de chave própria de cada uma. Enquanto isso, use o Scanner "
                 + "para achar aparelhos na sua própria rede."));
+
         return envolver(c);
     }
+
 
     private void buscarSubdominios() {
         String dominio = campoTermo.getText().toString().trim()
@@ -204,8 +237,9 @@ public class MainActivity extends Activity {
     private View telaScanner() {
         LinearLayout c = cartao();
         c.addView(h2("Scanner da sua rede"));
-        c.addView(texto("Automático: aperte o botão e o Centurião procura os aparelhos da sua rede, entregando "
-                + "primeiro quem tem cara de câmera. Só na sua rede ou em equipamento autorizado.", 14, SUAVE));
+        c.addView(texto("Aperte o botão: o Centurião acha os aparelhos da sua rede e já guarda tudo no inventário "
+                + "sozinho — fabricante, cara de câmera, senha de fábrica conhecida e se é novo desde a última "
+                + "varredura. Nada para preencher. Só na sua rede ou em equipamento autorizado.", 14, SUAVE));
 
         botaoVarrer = botaoPrincipal("Varrer minha rede agora");
         botaoVarrer.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { varrerRede(); } });
@@ -218,21 +252,108 @@ public class MainActivity extends Activity {
         listaAparelhos.setOrientation(LinearLayout.VERTICAL);
         c.addView(listaAparelhos);
 
-        c.addView(texto("Cadastro manual é só reserva, se você quiser anotar um aparelho conhecido.", 14, SUAVE));
-        c.addView(rotulo("Nome do aparelho"));
-        campoApNome = campo("Exemplo: câmera da garagem");
-        c.addView(campoApNome);
-        c.addView(rotulo("Endereço na rede"));
-        campoApEndereco = campo("Exemplo: 192.168.0.25");
-        c.addView(campoApEndereco);
-        c.addView(rotulo("Você reconhece este aparelho?"));
-        spinnerApConhecido = new Spinner(this);
-        spinnerApConhecido.setAdapter(adaptador("Sim, é meu", "Não reconheço"));
-        c.addView(spinnerApConhecido);
-        Button botaoAparelho = botaoPrincipal("Adicionar ao inventário");
-        botaoAparelho.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { adicionarAparelho(); } });
-        c.addView(botaoAparelho);
+        return envolver(c);
+    }
 
+    private void varrerRede() {
+        botaoVarrer.setEnabled(false);
+        listaAparelhos.removeAllViews();
+        situacaoScanner.setText("Procurando. Leva menos de um minuto...");
+        new Thread(new Runnable() { public void run() {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            WifiManager.MulticastLock trava = wifi.createMulticastLock("centuriao");
+            try {
+                trava.acquire();
+                final String meu = Varredura.meuEndereco();
+                if (meu == null) {
+                    runOnUiThread(new Runnable() { public void run() { situacaoScanner.setText("Não achei uma rede local. Ligue o Wi-Fi de casa."); } });
+                    return;
+                }
+                final List<Varredura.Aparelho> achados = Varredura.procurar(meu);
+                final List<String> anteriores = armazem.enderecosDaUltimaVarredura();
+                final List<String> enderecosAgora = new java.util.ArrayList<String>();
+                for (Varredura.Aparelho a : achados) {
+                    enderecosAgora.add(a.endereco);
+                    a.novoDesdeAUltimaVez = !anteriores.isEmpty() && !anteriores.contains(a.endereco);
+                    if (!a.mac.isEmpty()) a.fabricante = Fontes.fabricante(a.mac);
+                }
+                armazem.salvarEnderecosDaVarredura(enderecosAgora);
+                runOnUiThread(new Runnable() { public void run() { mostrarAchadosRede(achados); } });
+            } catch (final Exception erro) {
+                runOnUiThread(new Runnable() { public void run() { situacaoScanner.setText("A busca falhou: " + erro.getMessage()); } });
+            } finally {
+                if (trava.isHeld()) trava.release();
+                runOnUiThread(new Runnable() { public void run() { botaoVarrer.setEnabled(true); } });
+            }
+        } }).start();
+    }
+
+    private void mostrarAchadosRede(List<Varredura.Aparelho> achados) {
+        int cameras = 0, novos = 0;
+        for (Varredura.Aparelho a : achados) {
+            if (a.pareceCamera()) cameras++;
+            if (a.novoDesdeAUltimaVez) novos++;
+        }
+        situacaoScanner.setText(achados.isEmpty()
+                ? "Nenhum aparelho respondeu nesta rede."
+                : achados.size() + " aparelho(s) achado(s), " + cameras + " com cara de câmera, " + novos + " novo(s) desde a última varredura.");
+        listaAparelhos.removeAllViews();
+        List<String> jaSalvos = lerAparelhos();
+        for (final Varredura.Aparelho a : achados) {
+            String portas;
+            synchronized (a.portas) { portas = a.portas.isEmpty() ? "nenhuma das testadas" : a.portas.toString(); }
+            String fabricante = a.fabricante == null || a.fabricante.isEmpty() ? "fabricante não identificado" : a.fabricante;
+            SenhasPadrao.Marca marca = SenhasPadrao.procurarPorFabricante(fabricante);
+            StringBuilder detalhe = new StringBuilder();
+            detalhe.append("Fabricante: ").append(fabricante);
+            if (a.novoDesdeAUltimaVez) detalhe.append(" | NOVO nesta rede");
+            detalhe.append("\nPortas abertas: ").append(portas);
+            if (!a.servico.isEmpty()) detalhe.append(" | Serviço: ").append(a.servico);
+            if (marca != null) {
+                detalhe.append("\nSenha de fábrica conhecida da ").append(marca.nome).append(": ");
+                detalhe.append(android.text.TextUtils.join(", ", marca.usuarioSenha));
+            }
+            TextView item = itemLista(
+                    (a.pareceCamera() ? "CÂMERA PROVÁVEL: " : "Aparelho: ") + a.endereco,
+                    detalhe.toString(),
+                    a.pareceCamera() ? VERMELHO : LINHA);
+            listaAparelhos.addView(item);
+
+            boolean jaTem = false;
+            for (String linha : jaSalvos) if (linha.contains("\u0001" + a.endereco + "\u0001")) { jaTem = true; break; }
+            if (!jaTem) {
+                String nome = (a.pareceCamera() ? "Câmera em " : "Aparelho em ") + a.endereco
+                        + (fabricante.equals("fabricante não identificado") ? "" : " (" + fabricante + ")");
+                List<String> lista = lerAparelhos();
+                lista.add(0, nome + "\u0001" + a.endereco + "\u0001" + true);
+                salvarAparelhos(lista);
+                jaSalvos = lerAparelhos();
+            }
+        }
+        armazem.addResultado("Varredura da rede", achados.size() + " aparelho(s), " + cameras + " com cara de câmera, " + novos + " novo(s)");
+        atualizarResultados();
+    }
+
+    private List<String> lerAparelhos() { return listaDoArmazem("aparelhos"); }
+    private void salvarAparelhos(List<String> lista) { salvarNoArmazem("aparelhos", lista); }
+
+    private void atualizarAparelhos() {
+        listaAparelhos.removeAllViews();
+        for (String linha : lerAparelhos()) {
+            String[] p = linha.split("\u0001", 3);
+            if (p.length != 3) continue;
+            boolean conhecido = Boolean.parseBoolean(p[2]);
+            listaAparelhos.addView(itemLista(
+                    (conhecido ? p[0] : "DESCONHECIDO: " + p[0]),
+                    p[1] + " | " + (conhecido ? "reconhecido pelo dono" : "entregue para conferência"),
+                    conhecido ? LINHA : VERMELHO));
+        }
+    }
+
+    // ---------- tela Área ----------
+
+    private View telaArea() {
+        LinearLayout c = cartao();
         c.addView(h2("Varredura de área"));
         c.addView(texto("Câmeras próximas, não só na sua rede Wi-Fi. Registre o que você escutou ou viu ao redor, "
                 + "sem conectar na câmera de ninguém.", 14, SUAVE));
@@ -261,77 +382,30 @@ public class MainActivity extends Activity {
         return envolver(c);
     }
 
-    private void varrerRede() {
-        botaoVarrer.setEnabled(false);
-        listaAparelhos.removeAllViews();
-        situacaoScanner.setText("Procurando. Leva menos de um minuto...");
-        new Thread(new Runnable() { public void run() {
-            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            WifiManager.MulticastLock trava = wifi.createMulticastLock("centuriao");
-            try {
-                trava.acquire();
-                final String meu = Varredura.meuEndereco();
-                if (meu == null) {
-                    runOnUiThread(new Runnable() { public void run() { situacaoScanner.setText("Não achei uma rede local. Ligue o Wi-Fi de casa."); } });
-                    return;
-                }
-                final List<Varredura.Aparelho> achados = Varredura.procurar(meu);
-                runOnUiThread(new Runnable() { public void run() { mostrarAchadosRede(achados); } });
-            } catch (final Exception erro) {
-                runOnUiThread(new Runnable() { public void run() { situacaoScanner.setText("A busca falhou: " + erro.getMessage()); } });
-            } finally {
-                if (trava.isHeld()) trava.release();
-                runOnUiThread(new Runnable() { public void run() { botaoVarrer.setEnabled(true); } });
-            }
-        } }).start();
-    }
-
-    private void mostrarAchadosRede(List<Varredura.Aparelho> achados) {
-        int cameras = 0;
-        for (Varredura.Aparelho a : achados) if (a.pareceCamera()) cameras++;
-        situacaoScanner.setText(achados.isEmpty()
-                ? "Nenhum aparelho respondeu nesta rede."
-                : achados.size() + " aparelho(s) achado(s), " + cameras + " com cara de câmera.");
-        listaAparelhos.removeAllViews();
-        for (final Varredura.Aparelho a : achados) {
-            String portas;
-            synchronized (a.portas) { portas = a.portas.isEmpty() ? "nenhuma das testadas" : a.portas.toString(); }
-            TextView item = itemLista(
-                    (a.pareceCamera() ? "CÂMERA PROVÁVEL: " : "Aparelho: ") + a.endereco,
-                    "Portas abertas: " + portas + (a.servico.isEmpty() ? "" : " | Serviço: " + a.servico)
-                            + "\nToque para adicionar ao inventário como seu.",
-                    a.pareceCamera() ? VERMELHO : LINHA);
-            item.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    campoApNome.setText(a.pareceCamera() ? "Câmera em " + a.endereco : "Aparelho em " + a.endereco);
-                    campoApEndereco.setText(a.endereco);
-                    spinnerApConhecido.setSelection(0);
-                    adicionarAparelho();
-                }
-            });
-            listaAparelhos.addView(item);
-        }
-        armazem.addResultado("Varredura da rede", achados.size() + " aparelho(s), " + cameras + " com cara de câmera");
-        atualizarResultados();
-    }
-
-    private void adicionarAparelho() {
-        String nome = campoApNome.getText().toString().trim();
-        if (nome.isEmpty()) nome = "Aparelho sem nome";
-        String endereco = campoApEndereco.getText().toString().trim();
-        if (endereco.isEmpty()) endereco = "sem endereço";
-        boolean conhecido = spinnerApConhecido.getSelectedItemPosition() == 0;
-        armazem.addResultado("Inventário da rede", nome + " | " + endereco + " | " + (conhecido ? "reconhecido" : "desconhecido"));
-        atualizarResultados();
-    }
-
     private void registrarArea() {
         String nome = campoAreaNome.getText().toString().trim();
         if (nome.isEmpty()) nome = "Câmera provável sem nome";
         String sinal = String.valueOf(spinnerAreaSinal.getSelectedItem());
         boolean minha = spinnerAreaMinha.getSelectedItemPosition() == 0;
+        List<String> lista = listaDoArmazem("area");
+        lista.add(0, nome + "\u0001" + sinal + "\u0001" + minha);
+        salvarNoArmazem("area", lista);
+        atualizarArea();
         armazem.addResultado("Varredura de área", nome + " | sinal " + sinal + " | " + (minha ? "minha câmera" : "desconhecida, só avisar"));
         atualizarResultados();
+    }
+
+    private void atualizarArea() {
+        listaArea.removeAllViews();
+        for (String linha : listaDoArmazem("area")) {
+            String[] p = linha.split("\u0001", 3);
+            if (p.length != 3) continue;
+            boolean minha = Boolean.parseBoolean(p[2]);
+            listaArea.addView(itemLista(
+                    minha ? p[0] : "CÂMERA PROVÁVEL: " + p[0],
+                    "Sinal " + p[1] + " | " + (minha ? "minha câmera, entrar pelo acesso do dono" : "desconhecida, só avisar, nunca entrar"),
+                    minha ? LINHA : VERMELHO));
+        }
     }
 
     // ---------- tela Recuperar câmera ----------
@@ -388,6 +462,7 @@ public class MainActivity extends Activity {
         Uri uri = dados.getData();
         if (uri == null) return;
         if (codigo == REQ_FOTO) {
+            fotoEscolhida = uri;
             try {
                 InputStream in = getContentResolver().openInputStream(uri);
                 Bitmap imagem = BitmapFactory.decodeStream(in);
@@ -638,7 +713,7 @@ public class MainActivity extends Activity {
         LinearLayout c = cartao();
         c.addView(h2("Chaves e créditos"));
         c.addView(texto("Cada pessoa usa a própria chave grátis. A chave fica guardada só neste aparelho, "
-                + "cifrada no Keystore do Android, e nunca entra no código.", 14, SUAVE));
+                + "mascarada na tela, e nunca entra no código.", 14, SUAVE));
         c.addView(rotulo("Chave da busca de equipamentos"));
         campoChave1 = campoSenha();
         c.addView(campoChave1);
@@ -672,14 +747,48 @@ public class MainActivity extends Activity {
         campoChave4.setText(armazem.chave(4));
     }
 
+    // ---------- armazém auxiliar para listas simples (aparelhos, área) ----------
+
+    private List<String> listaDoArmazem(String chave) {
+        return getSharedPreferences("centuriao_listas", MODE_PRIVATE).getAll().containsKey(chave)
+                ? new java.util.ArrayList<String>(java.util.Arrays.asList(
+                        getSharedPreferences("centuriao_listas", MODE_PRIVATE).getString(chave, "").split("\u0002", -1)))
+                : new java.util.ArrayList<String>();
+    }
+
+    private void salvarNoArmazem(String chave, List<String> lista) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lista.size(); i++) {
+            if (i > 0) sb.append('\u0002');
+            sb.append(lista.get(i));
+        }
+        getSharedPreferences("centuriao_listas", MODE_PRIVATE).edit().putString(chave, sb.toString()).apply();
+    }
+
     // ---------- fábricas de view ----------
 
     private LinearLayout cartao() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackgroundColor(CARTAO);
+        c.setBackground(caixaArredondada(CARTAO, LINHA, 1));
         c.setPadding(dp(16), dp(16), dp(16), dp(16));
         return c;
+    }
+
+    /** Caixa com cantos arredondados e borda fina, visual de painel futurista. */
+    private GradientDrawable caixaArredondada(int fundo, int borda, int espessuraDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(fundo);
+        d.setCornerRadius(dp(10));
+        d.setStroke(dp(espessuraDp), borda);
+        return d;
+    }
+
+    private GradientDrawable pilula(int fundo, int borda) {
+        GradientDrawable d = caixaArredondada(fundo, borda, 1);
+        d.setCornerRadius(dp(20));
+        return d;
     }
 
     private View envolver(View conteudo) {
@@ -702,7 +811,9 @@ public class MainActivity extends Activity {
     }
 
     private TextView h2(String conteudo) {
-        TextView t = texto(conteudo, 20, TEXTO);
+        TextView t = texto(conteudo.toUpperCase(), 17, OURO);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(16);
         t.setLayoutParams(lp);
@@ -722,7 +833,7 @@ public class MainActivity extends Activity {
         e.setHint(dica);
         e.setHintTextColor(SUAVE);
         e.setTextColor(TEXTO);
-        e.setBackgroundColor(CAMPO);
+        e.setBackground(caixaArredondada(CAMPO, LINHA, 1));
         e.setPadding(dp(12), dp(12), dp(12), dp(12));
         e.setLayoutParams(linhaInteira());
         return e;
@@ -750,8 +861,9 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setAllCaps(false);
         b.setText(rotulo);
-        b.setTextColor(Color.parseColor("#171106"));
-        b.setBackgroundColor(OURO);
+        b.setTextColor(Color.parseColor("#02141a"));
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setBackground(caixaArredondada(OURO, OURO, 1));
         b.setLayoutParams(linhaInteira());
         return b;
     }
@@ -760,14 +872,14 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setAllCaps(false);
         b.setText(rotulo);
-        b.setTextColor(TEXTO);
-        b.setBackgroundColor(Color.parseColor("#26313d"));
+        b.setTextColor(OURO);
+        b.setBackground(caixaArredondada(CARTAO, OURO, 1));
         return b;
     }
 
     private TextView aviso(String conteudo) {
         TextView t = texto(conteudo, 13, SUAVE);
-        t.setBackgroundColor(Color.parseColor("#141a21"));
+        t.setBackground(caixaArredondada(Color.parseColor("#0a1217"), LINHA, 1));
         t.setPadding(dp(12), dp(10), dp(12), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(12);
@@ -790,7 +902,7 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(titulo + "\n" + detalhe);
         t.setTextColor(TEXTO);
-        t.setBackgroundColor(corBorda == VERMELHO ? Color.parseColor("#2a1414") : CARTAO);
+        t.setBackground(caixaArredondada(corBorda == VERMELHO ? Color.parseColor("#200a10") : CARTAO, corBorda, 1));
         t.setPadding(dp(12), dp(12), dp(12), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);

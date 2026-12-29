@@ -11,7 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Tudo salvo só neste aparelho: resultados, vigia e chaves. Nada sai daqui. */
+/** Tudo salvo só neste aparelho: resultados, inventário, vigia e chaves. Nada sai daqui. */
 public class Armazem {
 
     private final SharedPreferences prefs;
@@ -61,7 +61,11 @@ public class Armazem {
 
     public void salvarSubdominios(String dominio, List<String> nomes) { salvarLista("sub:" + dominio, nomes); }
 
-    /** Chaves cifradas no Keystore do Android, nunca em texto puro. */
+    /** Endereços vistos na última varredura de rede, para marcar quem é novo desde então. */
+    public List<String> enderecosDaUltimaVarredura() { return lerLista("ultima_varredura"); }
+
+    public void salvarEnderecosDaVarredura(List<String> enderecos) { salvarLista("ultima_varredura", enderecos); }
+
     public void salvarChaves(String c1, String c2, String c3, String c4) {
         try {
             prefs.edit()
@@ -69,6 +73,7 @@ public class Armazem {
                     .putString("chave2_cifrada", Cofre.cifrar(c2))
                     .putString("chave3_cifrada", Cofre.cifrar(c3))
                     .putString("chave4_cifrada", Cofre.cifrar(c4))
+                    .remove("chave1").remove("chave2").remove("chave3").remove("chave4") // nunca mais em texto puro
                     .apply();
         } catch (Exception erro) {
             // se o Keystore do aparelho recusar, nada é salvo em texto puro
@@ -77,7 +82,8 @@ public class Armazem {
 
     public String chave(int n) {
         String cifrada = prefs.getString("chave" + n + "_cifrada", null);
-        return cifrada != null ? Cofre.decifrar(cifrada) : "";
+        if (cifrada != null) return Cofre.decifrar(cifrada);
+        return prefs.getString("chave" + n, ""); // só para ler o que ficou salvo antes desta versão
     }
 
     public int chavesFaltando() {
