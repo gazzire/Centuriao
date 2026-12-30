@@ -46,6 +46,8 @@ As consultas vão para os serviços usados: o domínio para o crt.sh, o modelo p
 
 Abra o arquivo `index.html` no navegador do celular ou do computador.
 
+Para testar a página: `python -m unittest discover -s tests`
+
 ## Licença
 
 MIT. Veja o arquivo `LICENSE`.
