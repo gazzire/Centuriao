@@ -123,6 +123,8 @@ footer{text-align:center;color:var(--suave);padding:0 18px 30px;font-size:14px}
 <footer>Centurião: achar, conferir e retomar o que é seu. Sem função de ataque.</footer>
 <script>
 const $=id=>document.getElementById(id);
+// texto de fora (digitado, da internet ou do Bluetooth) entra na tela só como texto
+const h=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const guardar=(k,v)=>localStorage.setItem('centuriao:'+k,JSON.stringify(v));
 const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem('centuriao:'+k))??p}catch(e){return p}};
 document.querySelectorAll('#abas button').forEach(b=>b.onclick=()=>{
@@ -136,11 +138,11 @@ function resultado(titulo,detalhe){
 }
 function mostrarResultados(){
  const lista=ler('resultados',[]);
- $('listaResultado').innerHTML=lista.length?lista.map(r=>`<div class="item"><b>${r.titulo}</b><small>${r.detalhe}<br>${r.data}</small></div>`).join(''):'<div class="item"><b>Nada ainda</b><small>Faça uma busca ou cadastre um aparelho no Scanner.</small></div>';
+ $('listaResultado').innerHTML=lista.length?lista.map(r=>`<div class="item"><b>${h(r.titulo)}</b><small>${h(r.detalhe)}<br>${h(r.data)}</small></div>`).join(''):'<div class="item"><b>Nada ainda</b><small>Faça uma busca ou cadastre um aparelho no Scanner.</small></div>';
 }
 function mostrarAparelhos(){
  const lista=ler('aparelhos',[]);
- $('listaAparelhos').innerHTML=lista.map(a=>`<div class="item ${a.conhecido?'':'desconhecido'}"><b>${a.conhecido?a.nome:'DESCONHECIDO: '+a.nome}</b><small>${a.endereco} | ${a.conhecido?'reconhecido pelo dono':'entregue para conferência'}</small></div>`).join('');
+ $('listaAparelhos').innerHTML=lista.map(a=>`<div class="item ${a.conhecido?'':'desconhecido'}"><b>${h(a.conhecido?a.nome:'DESCONHECIDO: '+a.nome)}</b><small>${h(a.endereco)} | ${a.conhecido?'reconhecido pelo dono':'entregue para conferência'}</small></div>`).join('');
 }
 $('btnAparelho').onclick=()=>{
  const nome=$('apNome').value.trim()||'Aparelho sem nome';
@@ -161,7 +163,7 @@ $('btnFalha').onclick=async()=>{
   const r=await fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch='+encodeURIComponent(modelo)+'&resultsPerPage=5');
   const dados=await r.json();const itens=dados.vulnerabilities||[];
   $('saidaFalha').innerHTML=itens.length
-   ?itens.map(v=>`<div class="item"><b>${v.cve.id}</b><small>${(v.cve.descriptions?.[0]?.value||'').slice(0,220)}</small></div>`).join('')
+   ?itens.map(v=>`<div class="item"><b>${h(v.cve.id)}</b><small>${h((v.cve.descriptions?.[0]?.value||'').slice(0,220))}</small></div>`).join('')
    :'<p class="aviso ok">Nenhuma vulnerabilidade conhecida encontrada para esse modelo na base pública consultada.</p>';
   resultado('Falha conhecida conferida',modelo+' | '+itens.length+' registro(s)');
  }catch(e){
@@ -170,7 +172,7 @@ $('btnFalha').onclick=async()=>{
 };
 function mostrarVigia(){
  const lista=ler('vigias',[]);
- $('listaVigia').innerHTML=lista.map((d,i)=>`<div class="item"><b>${d}</b><small>guardado, sem conferência automática</small><button class="acao secundario" data-excluir-vigia="${i}">Excluir do vigia</button></div>`).join('');
+ $('listaVigia').innerHTML=lista.map((d,i)=>`<div class="item"><b>${h(d)}</b><small>guardado, sem conferência automática</small><button class="acao secundario" data-excluir-vigia="${i}">Excluir do vigia</button></div>`).join('');
  document.querySelectorAll('[data-excluir-vigia]').forEach(b=>b.onclick=()=>{
   const lista=ler('vigias',[]);lista.splice(Number(b.dataset.excluirVigia),1);
   guardar('vigias',lista);mostrarVigia();
@@ -193,7 +195,7 @@ $('btnExportar').onclick=()=>{
 const chaves=ler('chaves',{});['chave1','chave2','chave3'].forEach(k=>{if(chaves[k])$(k).value=chaves[k]});
  function mostrarArea(){
  const lista=ler('area',[]);
- $('listaArea').innerHTML=lista.map(a=>`<div class="item ${a.minha?'':'desconhecido'}"><b>${a.minha?a.nome:'CÂMERA PROVÁVEL: '+a.nome}</b><small>sinal ${a.sinal} | ${a.minha?'minha câmera, conferir pelo acesso do dono':'desconhecida, só avisar, nunca entrar'}</small></div>`).join('');
+ $('listaArea').innerHTML=lista.map(a=>`<div class="item ${a.minha?'':'desconhecido'}"><b>${h(a.minha?a.nome:'CÂMERA PROVÁVEL: '+a.nome)}</b><small>sinal ${h(a.sinal)} | ${a.minha?'minha câmera, conferir pelo acesso do dono':'desconhecida, só avisar, nunca entrar'}</small></div>`).join('');
 }
 $('btnArea').onclick=()=>{
  const nome=$('areaNome').value.trim()||'Câmera provável sem nome';
@@ -217,7 +219,7 @@ $('btnAutomatico').onclick=async()=>{
    const nome=e.device.name||'Aparelho sem nome';
    achados.set(e.device.id,{nome,sinal:e.rssi??-999});
    const lista=[...achados.values()].sort((a,b)=>b.sinal-a.sinal);
-   saida.innerHTML=lista.map((a,i)=>`<div class="item ${i===0?'':'desconhecido'}"><b>${i===0?'MAIS PERTO: ':''}${a.nome}</b><small>força do sinal ${a.sinal} | ${/cam|câmera|camera|ipc|dvr|nvr/i.test(a.nome)?'cara de câmera':'aparelho próximo'}</small></div>`).join('');
+   saida.innerHTML=lista.map((a,i)=>`<div class="item ${i===0?'':'desconhecido'}"><b>${i===0?'MAIS PERTO: ':''}${h(a.nome)}</b><small>força do sinal ${h(a.sinal)} | ${/cam|câmera|camera|ipc|dvr|nvr/i.test(a.nome)?'cara de câmera':'aparelho próximo'}</small></div>`).join('');
   };
   navigator.bluetooth.addEventListener('advertisementreceived',ouvinte);
   setTimeout(()=>{varredura.stop();navigator.bluetooth.removeEventListener('advertisementreceived',ouvinte);
@@ -238,7 +240,7 @@ $('btnSubdominios').onclick=async()=>{
   const anterior=ler('subdominios:'+dominio,[]);
   const novos=nomes.filter(n=>!anterior.includes(n));
   guardar('subdominios:'+dominio,nomes);
-  $('saidaBusca').innerHTML='<p class="aviso ok">'+nomes.length+' subdomínio(s) achado(s) para '+dominio+(novos.length?', '+novos.length+' novo(s) desde a última conferência':'')+'.</p>'+nomes.slice(0,60).map(n=>'<div class="item"><b>'+n+'</b><small>serviço ligado ao domínio | registro público de certificados</small></div>').join('');
+  $('saidaBusca').innerHTML='<p class="aviso ok">'+nomes.length+' subdomínio(s) achado(s) para '+h(dominio)+(novos.length?', '+novos.length+' novo(s) desde a última conferência':'')+'.</p>'+nomes.slice(0,60).map(n=>'<div class="item"><b>'+h(n)+'</b><small>serviço ligado ao domínio | registro público de certificados</small></div>').join('');
   resultado('Subdomínios de '+dominio,nomes.length+' achado(s), '+novos.length+' novo(s)');
  }catch(e){
   $('saidaBusca').innerHTML='<p class="aviso">O registro público não respondeu agora. Tente de novo em alguns minutos; nenhum crédito foi gasto.</p>';
