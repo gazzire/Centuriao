@@ -22,6 +22,12 @@ class Pagina(unittest.TestCase):
                          "retomar a guarda pelo", "receber aviso"):
             self.assertNotIn(promessa, TELAS_ANDROID)
 
+    def test_texto_de_fora_nao_vira_codigo(self):
+        self.assertIn("const h=t=>", PAGINA)
+        for solto in ("<b>${r.titulo}", "<small>${r.detalhe}", "${a.nome}", "${a.endereco}", "${d}", "${v.cve.id}",
+                      "${(v.cve", "${a.conhecido?a.nome", "${a.minha?a.nome", "'+n+'", "para '+dominio+"):
+            self.assertNotIn(solto, PAGINA)
+
 
 if __name__ == "__main__":
     unittest.main()
