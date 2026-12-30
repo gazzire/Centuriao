@@ -357,8 +357,8 @@ public class MainActivity extends Activity {
         c.addView(h2("Varredura de área"));
         c.addView(texto("Câmeras próximas, não só na sua rede Wi-Fi. Registre o que você escutou ou viu ao redor, "
                 + "sem conectar na câmera de ninguém.", 14, SUAVE));
-        c.addView(aviso("Minha câmera: entra pelo acesso oficial do dono, com a sua conta, para conferir e retomar a guarda.\n"
-                + "Câmera desconhecida: só detecta e entrega na lista. Nunca entra e nunca vê imagem."));
+        c.addView(aviso("Esta aba é só uma anotação feita por você. O aplicativo não procura câmeras ao redor, "
+                + "não entra em câmera nenhuma e não vê imagem."));
 
         c.addView(rotulo("Nome ou sinal achado na área"));
         campoAreaNome = campo("Exemplo: câmera provável na garagem");
@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         c.addView(spinnerAreaSinal);
         c.addView(rotulo("É a sua câmera?"));
         spinnerAreaMinha = new Spinner(this);
-        spinnerAreaMinha.setAdapter(adaptador("Sim, é minha, pode entrar e conferir", "Não sei ou não é minha, só avisar"));
+        spinnerAreaMinha.setAdapter(adaptador("Sim, é minha", "Não sei ou não é minha"));
         c.addView(spinnerAreaMinha);
         Button botaoArea = botaoPrincipal("Registrar na varredura de área");
         botaoArea.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { registrarArea(); } });
@@ -391,7 +391,7 @@ public class MainActivity extends Activity {
         lista.add(0, nome + "\u0001" + sinal + "\u0001" + minha);
         salvarNoArmazem("area", lista);
         atualizarArea();
-        armazem.addResultado("Varredura de área", nome + " | sinal " + sinal + " | " + (minha ? "minha câmera" : "desconhecida, só avisar"));
+        armazem.addResultado("Varredura de área", nome + " | sinal " + sinal + " | " + (minha ? "minha câmera" : "desconhecida"));
         atualizarResultados();
     }
 
@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
             boolean minha = Boolean.parseBoolean(p[2]);
             listaArea.addView(itemLista(
                     minha ? p[0] : "CÂMERA PROVÁVEL: " + p[0],
-                    "Sinal " + p[1] + " | " + (minha ? "minha câmera, entrar pelo acesso do dono" : "desconhecida, só avisar, nunca entrar"),
+                    "Sinal " + p[1] + " | " + (minha ? "anotada como minha" : "anotada como desconhecida"),
                     minha ? LINHA : VERMELHO));
         }
     }
@@ -413,8 +413,8 @@ public class MainActivity extends Activity {
     private View telaCamera() {
         LinearLayout c = cartao();
         c.addView(h2("Recuperar câmera"));
-        c.addView(texto("Escolha uma foto do aplicativo ou da câmera. O Centurião ajuda a conferir vulnerabilidade "
-                + "conhecida já divulgada e a retomar a guarda pelo caminho oficial do dono.", 14, SUAVE));
+        c.addView(texto("Escreva a marca e o modelo para conferir vulnerabilidade conhecida já divulgada. A foto é só "
+                + "para você olhar enquanto escreve: ela não é analisada. O passo a passo é você quem faz.", 14, SUAVE));
 
         Button botaoFoto = botaoSecundario("Escolher foto");
         botaoFoto.setLayoutParams(linhaInteira());
@@ -518,7 +518,7 @@ public class MainActivity extends Activity {
     private View telaResultado() {
         LinearLayout c = cartao();
         c.addView(h2("Resultado junto"));
-        c.addView(texto("Os resultados das buscas e do inventário aparecem aqui, sem duplicar, com data.", 14, SUAVE));
+        c.addView(texto("Os resultados das buscas e do inventário aparecem aqui, com data.", 14, SUAVE));
         listaResultado = new LinearLayout(this);
         listaResultado.setOrientation(LinearLayout.VERTICAL);
         c.addView(listaResultado);
@@ -582,7 +582,8 @@ public class MainActivity extends Activity {
     private View telaVigia() {
         LinearLayout c = cartao();
         c.addView(h2("Vigia do meu domínio"));
-        c.addView(texto("Cadastre o seu domínio para conferir subdomínios expostos e receber aviso do que apareceu de novo.", 14, SUAVE));
+        c.addView(texto("Cadastre o seu domínio para conferir subdomínios e segurança quando você pedir. Não há conferência "
+                + "automática nem aviso no celular.", 14, SUAVE));
         c.addView(rotulo("Domínio"));
         campoDominio = campo("Exemplo: minhaempresa.com.br");
         c.addView(campoDominio);
@@ -712,8 +713,8 @@ public class MainActivity extends Activity {
     private View telaChaves() {
         LinearLayout c = cartao();
         c.addView(h2("Chaves e créditos"));
-        c.addView(texto("Cada pessoa usa a própria chave grátis. A chave fica guardada só neste aparelho, "
-                + "mascarada na tela, e nunca entra no código.", 14, SUAVE));
+        c.addView(texto("Hoje só a chave do WPScan é usada. As outras três ficam guardadas para quando as buscas "
+                + "delas existirem. A chave fica só neste aparelho, mascarada na tela.", 14, SUAVE));
         c.addView(rotulo("Chave da busca de equipamentos"));
         campoChave1 = campoSenha();
         c.addView(campoChave1);
