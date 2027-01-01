@@ -1,3 +1,5 @@
+![Centurião](capa-centuriao-animado.gif)
+
 [Português](README.pt-BR.md)
 
 # Centurião
