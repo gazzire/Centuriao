@@ -1,4 +1,4 @@
-![Centurião](capa-centuriao-animado.gif)
+![Centurião](capa-centuriao-grande.gif)
 
 [Português](README.pt-BR.md)
 
